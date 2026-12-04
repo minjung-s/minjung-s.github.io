@@ -4,9 +4,19 @@
 const publicationsData = {
     "papers": [
         {
+            "title": "ThinkerBell: Understanding Before Generation for Track-Conditioned Video Motion Editing",
+            "authors": "<strong>Minjung Shin</strong>, Sooyeon Go, Dongseok Shim, Takashi Shibuya, Shusuke Takahashi, Wei-Yao Wang, Youngjung Uh, Yuki Mitsufuji",
+            "venue": "Preprint",
+            "url": "https://minjung-s.github.io/thinkerbell",
+            "paper_pdf": "https://arxiv.org/abs/2611.40295",
+            "media": "/assets/publications/2026_arxiv_2/thinkerbell_overview.gif",
+            "highlight": true,
+            "selected": true
+        },
+        {
             "title": "BindEdit: Taming Attention Leakage for Precise Multi-Object Image Editing",
             "authors": "Chaewon Park, Soyoon Lee, Naeun Lee, <strong>Minjung Shin</strong><sup>†</sup>, Seogkyu Jeon<sup>†</sup>, Kibeom Hong<sup>†</sup>",
-            "venue": "Preprint",
+            "venue": "AAAI 2027",
             "url": null,
             "paper_pdf": "https://arxiv.org/abs/2606.18906",
             "media": "/assets/publications/2026_arxiv/bindedit_teaser.gif",
@@ -29,7 +39,8 @@ const publicationsData = {
             "url": "https://minjung-s.github.io/mvcustom",
             "paper_pdf": "https://arxiv.org/abs/2510.13702",
             "media": "/assets/publications/2026_ICLR/MVCustom.gif",
-            "highlight": true
+            "highlight": true,
+            "selected": true
         },
         {
             "title": "Eye‑for‑an‑eye: Appearance Transfer with Semantic Correspondence in Diffusion Models",
@@ -47,7 +58,8 @@ const publicationsData = {
             "url": "https://minjung-s.github.io/ballgan",
             "paper_pdf": "https://arxiv.org/abs/2301.09091",
             "media": "/assets/publications/2023_ICCV/teaser.gif",
-            "highlight": true
+            "highlight": true,
+            "selected": true
         },
         {
             "title": "Source-free Subject Adaptation for EEG-based Visual Recognition",
@@ -144,6 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     initTheme();
     displayExperience(experienceData.experience, 'timeline-experience');
+    initPublicationToggle();
     displayPublications(publicationsData.papers);
     initSectionNav();
 });
@@ -230,10 +243,6 @@ function createMediaElement(paper) {
     `;
 }
 
-function isPreprint(paper) {
-    return paper.venue === "Preprint";
-}
-
 function createPublicationElement(paper, index) {
     const mediaContent = createMediaElement(paper);
     const authorsHtml = paper.authors;
@@ -307,31 +316,38 @@ function createPublicationElement(paper, index) {
     return colDiv;
 }
 
-function renderPublicationGroup(papers, containerId, indexOffset) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    container.innerHTML = "";
-    const fragment = document.createDocumentFragment();
-    
-    papers.forEach((paper, index) => {
-        fragment.appendChild(createPublicationElement(paper, indexOffset + index));
-    });
-    
-    container.appendChild(fragment);
-    
-    // Hide the whole subsection (heading + container) when the group is empty
-    const group = container.closest('.publication-group');
-    if (group) group.hidden = papers.length === 0;
-}
+let publicationView = "selected";
 
 function displayPublications(papers) {
-    const accepted = papers.filter((paper) => !isPreprint(paper));
-    const preprints = papers.filter(isPreprint);
-    
-    // Offset the preprint indices so publication-${index} ids stay unique across both groups
-    renderPublicationGroup(accepted, "accepted-container", 0);
-    renderPublicationGroup(preprints, "preprints-container", accepted.length);
+    const container = document.getElementById("publications-container");
+    if (!container) return;
+
+    const visible = publicationView === "selected"
+        ? papers.filter((paper) => paper.selected)
+        : papers;
+
+    container.innerHTML = "";
+    const fragment = document.createDocumentFragment();
+    visible.forEach((paper, index) => {
+        fragment.appendChild(createPublicationElement(paper, index));
+    });
+    container.appendChild(fragment);
     initLazyLoading();
+}
+
+function initPublicationToggle() {
+    const buttons = document.querySelectorAll(".pub-toggle-btn");
+    buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+            publicationView = button.dataset.view;
+            buttons.forEach((b) => {
+                const active = b === button;
+                b.classList.toggle("active", active);
+                b.setAttribute("aria-pressed", String(active));
+            });
+            displayPublications(publications);
+        });
+    });
 }
 
 function filterPublications() {

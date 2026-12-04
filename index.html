@@ -137,17 +137,13 @@
                 <p class="legend-note text-gray-500 mb-0"><span class="legend-corresponding-author">■</span> Publications where I am the corresponding author are highlighted in dark navy.</p>
             </div>
 
-            <!-- Accepted Papers -->
-            <div class="publication-group" id="accepted-group">
-                <h3 class="publication-group-title">Accepted Papers</h3>
-                <div class="row g-3" id="accepted-container"></div>
+            <!-- Selected / All toggle -->
+            <div class="pub-toggle" role="group" aria-label="Publication view">
+                <button type="button" class="pub-toggle-btn active" data-view="selected" aria-pressed="true">Selected</button>
+                <button type="button" class="pub-toggle-btn" data-view="all" aria-pressed="false">All</button>
             </div>
 
-            <!-- Preprints -->
-            <div class="publication-group" id="preprints-group">
-                <h3 class="publication-group-title">Preprints</h3>
-                <div class="row g-3" id="preprints-container"></div>
-            </div>
+            <div class="row g-3" id="publications-container"></div>
         </section>
 
         <!-- Invited Talks Section -->

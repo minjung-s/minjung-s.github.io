@@ -580,18 +580,42 @@ h2 {
     font-size: 0.95rem;
 }
 
-.publication-group:not([hidden]) ~ .publication-group {
-    margin-top: 3rem;
+.pub-toggle {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    margin-bottom: 1.5rem;
+    border-radius: 100px;
+    background: var(--badge-bg);
+    border: 1px solid var(--card-border);
 }
 
-.publication-group-title {
-    font-size: 1.5rem;
+.pub-toggle-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 0.4rem 1.2rem;
+    border-radius: 100px;
+    font-size: 0.95rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--card-border);
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.pub-toggle-btn:hover {
+    color: var(--text-primary);
+}
+
+.pub-toggle-btn.active {
+    background: var(--card-bg);
+    color: var(--link);
+    box-shadow: 0 1px 3px var(--shadow-md);
+}
+
+.pub-toggle-btn:focus-visible {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 2px;
 }
 
 .search-container {
