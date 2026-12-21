@@ -959,15 +959,35 @@ h2 {
     align-items: stretch !important;
 }
 
+/* The teaser fills the card's whole left block, edge to edge, without cropping */
 .publication-media-col {
     display: flex;
-    align-items: center;
-    padding: 1rem 0 1rem 1rem;
+    align-items: stretch;
+    padding: 0;
+}
+
+.publication-media-col .media-container-custom {
+    border: none;
+    border-radius: 0;
+}
+
+@media (min-width: 768px) {
+    .publication-media-col .media-container-custom {
+        aspect-ratio: auto;
+        height: 100%;
+        min-height: 220px;
+        border-right: 1px solid var(--card-border);
+    }
+
+    /* Near-square teasers (e.g. ASemConsist) get a taller card so the thumbnail reads larger */
+    .publication-media-col .media-container-custom.media-tall {
+        min-height: 340px;
+    }
 }
 
 @media (max-width: 767.98px) {
-    .publication-media-col {
-        padding: 1rem 1rem 0;
+    .publication-media-col .media-container-custom {
+        border-bottom: 1px solid var(--card-border);
     }
 }
 
@@ -1029,4 +1049,93 @@ h2 {
     transform: translateY(-2px);
     background: var(--hover-bg);
     box-shadow: 0 6px 16px var(--shadow-md);
+}
+
+/* BindEdit animated thumbnail: square images shown whole on black, text scales with the frame */
+.media-container-custom:has(.be-anim) {
+    container-type: size;
+    background: #000 !important;
+}
+
+.be-anim {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+    container-type: inline-size;
+    overflow: hidden;
+    background: #000;
+}
+
+.be-anim img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity .4s;
+}
+
+.be-mask { opacity: 0; }
+.be-anim.mark .be-mask { opacity: .55; }
+.be-anim.att .be-mask, .be-anim.done .be-mask { opacity: 0; }
+
+.be-att { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+.be-anim.att .be-att { opacity: 1; }
+.be-anim.done .be-att { opacity: 0; transition: none; }
+
+.be-out { clip-path: inset(0 100% 0 0); }
+.be-anim.wipe .be-out { clip-path: inset(0 0 0 0); transition: clip-path 1.4s cubic-bezier(.6, 0, .3, 1); }
+
+.be-line { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, .4); opacity: 0; }
+.be-anim.wipe .be-line { left: calc(100% - 2px); opacity: 1; transition: left 1.4s cubic-bezier(.6, 0, .3, 1), opacity .2s; }
+.be-anim.done .be-line { opacity: 0; transition: opacity .3s; }
+
+.be-anim.swap img, .be-anim.swap .be-prompt, .be-anim.swap .be-lab { opacity: 0; }
+
+.be-lab {
+    position: absolute;
+    top: 3cqw;
+    left: 3cqw;
+    display: inline-flex;
+    align-items: center;
+    gap: 2cqw;
+    padding: .5cqw 3.5cqw;
+    border-radius: 2.5cqw;
+    font-size: 5cqw;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #fff;
+    background: rgba(0, 0, 0, .55);
+    transition: opacity .35s;
+    white-space: nowrap;
+}
+.be-anim.wipe .be-lab { opacity: 0 !important; }
+.be-lab sub { font-size: .75em; vertical-align: -.25em; line-height: 0; }
+.be-ring { width: 5.5cqw; height: 5.5cqw; }
+.be-ld { display: inline-flex; gap: 1cqw; margin-left: 1.5cqw; }
+.be-ld i { width: 1.5cqw; height: 1.5cqw; border-radius: 50%; background: #fff; animation: be-ld 1s ease-in-out infinite; }
+.be-ld i:nth-child(2) { animation-delay: .15s; }
+.be-ld i:nth-child(3) { animation-delay: .3s; }
+@keyframes be-ld { 0%, 100% { transform: none; opacity: .4; } 40% { transform: translateY(-1cqw); opacity: 1; } }
+
+.be-prompt {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8cqw 4cqw 3cqw;
+    font-size: 5.25cqw;
+    line-height: 1.3;
+    color: #fff;
+    text-align: center;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .75));
+    transition: opacity .4s;
+}
+.be-prompt b { font-weight: 600; }
+.be-anim.done .be-prompt { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .be-ld i { animation: none; }
 }

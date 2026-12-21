@@ -9,7 +9,7 @@ const publicationsData = {
             "venue": "Preprint",
             "url": "https://minjung-s.github.io/thinkerbell",
             "paper_pdf": "https://arxiv.org/abs/2611.40295",
-            "media": "/assets/publications/2026_arxiv_2/thinkerbell_overview.gif",
+            "media": "/assets/publications/2026_arxiv_2/thinkerbell_thumb.mp4",
             "highlight": true,
             "selected": true
         },
@@ -20,6 +20,7 @@ const publicationsData = {
             "url": null,
             "paper_pdf": "https://arxiv.org/abs/2606.18906",
             "media": "/assets/publications/2026_arxiv/bindedit_teaser.gif",
+            "anim": "bindedit",
             "highlight": false,
             "corresponding": true
         },
@@ -29,7 +30,8 @@ const publicationsData = {
             "venue": "Preprint",
             "url": "https://minjung-s.github.io/asemconsist",
             "paper_pdf": "https://arxiv.org/abs/2512.23245",
-            "media": "/assets/publications/2025_arxiv_2/AsemConsist.png",
+            "media": "/assets/publications/2025_arxiv_2/asemconsist_thumb.mp4",
+            "tall": true,
             "highlight": true
         },
         {
@@ -38,7 +40,7 @@ const publicationsData = {
             "venue": "ICLR 2026",
             "url": "https://minjung-s.github.io/mvcustom",
             "paper_pdf": "https://arxiv.org/abs/2510.13702",
-            "media": "/assets/publications/2026_ICLR/MVCustom.gif",
+            "media": "/assets/publications/2026_ICLR/mvcustom_thumb.mp4",
             "highlight": true,
             "selected": true
         },
@@ -222,7 +224,146 @@ function toggleAbstract(index) {
     if (chevronIcon) chevronIcon.classList.toggle("is-flipped");
 }
 
+/**
+ * BindEdit thumbnail animation, ported from the BindEdit project's own thumbnail:
+ * source + edit masks, attention concentrating into each region, then the edited result wipes in.
+ */
+const BE_BASE = "/assets/publications/2026_arxiv/be/";
+const BE_CASES = [
+    ["m4", 'An <b style="color:#ff7a59">orange</b>, a <b style="color:#ffbf3c">green apple</b> and a <b style="color:#3cc49a">lemon</b> with a <b style="color:#5aa6ff">wooden bowl</b> on a dark court'],
+    ["s6", 'Vintage furniture including <b style="color:#ff7a59">a white leather lounge chair</b>, <b style="color:#ffbf3c">a brown sofa</b>, <b style="color:#3cc49a">glass display cabinet</b>, <b style="color:#5aa6ff">a golden statue</b>, <b style="color:#a084ff">a clock</b> ...'],
+    ["m1", 'A <b style="color:#ff7a59">crochet cat</b> and <b style="color:#ffbf3c">a golden cup</b>'],
+    ["s1", '<b style="color:#ff7a59">Grapes</b>, a <b style="color:#ffbf3c">blueberry</b>, a <b style="color:#3cc49a">steel spoon</b>, a <b style="color:#5aa6ff">checkered table cloth</b> and <b style="color:#a084ff">plastic straws</b> on a wooden table'],
+    ["m0", 'An <b style="color:#ff7a59">origami duck</b> and a <b style="color:#ffbf3c">crochet duck</b> on wooden table'],
+    ["s2", 'An <b style="color:#ff7a59">origami rabbit</b> wearing glasses lay on <b style="color:#ffbf3c">a newspaper</b>'],
+    ["m2", 'A <b style="color:#ff7a59">stone statue</b> holding a <b style="color:#ffbf3c">golden pole</b> in the wild']
+];
+const BE_PALETTE = ["#ff7a59", "#ffbf3c", "#3cc49a", "#5aa6ff", "#a084ff"];
+const BE_COLORS = { m4: 4, s6: 5, m1: 2, s1: 5, m0: 2, s2: 2, m2: 2 };
+const BE_RING = '<svg class="be-ring" viewBox="0 0 16 16"><defs><linearGradient id="be-ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset=".4" stop-color="#ff5fa2"/><stop offset=".7" stop-color="#a084ff"/><stop offset="1" stop-color="#5aa6ff"/></linearGradient></defs><circle cx="8" cy="8" r="6" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.2"/><circle class="be-rc" cx="8" cy="8" r="6" fill="none" stroke="url(#be-ring-grad)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="37.7" stroke-dashoffset="37.7" transform="rotate(-90 8 8)"/></svg>';
+const BE_GRID = 16;
+const beCache = {};
+let beRunToken = 0;
+let bePreloaded = false;
+
+function createBindEditMarkup() {
+    return `<div class="be-anim" role="img" aria-label="BindEdit examples: source image with edit masks, then the edited result">
+        <img class="be-src" alt=""><img class="be-mask" alt=""><canvas class="be-att"></canvas><img class="be-out" alt="">
+        <span class="be-line"></span><span class="be-lab"></span><span class="be-prompt"></span>
+    </div>`;
+}
+
+function beBlur(a, w, h) {
+    const o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let s = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const X = x + dx, Y = y + dy;
+            if (X >= 0 && Y >= 0 && X < w && Y < h) { s += a[Y * w + X]; n++; }
+        }
+        o[y * w + x] = s / n;
+    }
+    return o;
+}
+
+// Reads the coloured mask at a 16x16 grid and builds a scattered start state and a per-region target state.
+function bePrepare(id, cb) {
+    if (beCache[id]) return cb(beCache[id]);
+    const G = BE_GRID, im = new Image();
+    im.onload = () => {
+        const c = document.createElement("canvas"); c.width = G; c.height = G;
+        const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, G, G);
+        let px; try { px = g.getImageData(0, 0, G, G).data; } catch (e) { return; }
+        const hex = (x) => [1, 3, 5].map((k) => parseInt(x.slice(k, k + 2), 16));
+        const cl = BE_PALETTE.slice(0, BE_COLORS[id]).map(hex);
+        const own = cl.map((q) => {
+            const m = new Float32Array(G * G);
+            for (let k = 0; k < G * G; k++) {
+                m[k] = (px[k * 4 + 3] > 100 && Math.abs(px[k * 4] - q[0]) + Math.abs(px[k * 4 + 1] - q[1]) + Math.abs(px[k * 4 + 2] - q[2]) < 60) ? 1 : 0;
+            }
+            return m;
+        });
+        let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+        const init = own.map((m, k) => {
+            const ot = new Float32Array(G * G);
+            own.forEach((o, j) => { if (j !== k) for (let q = 0; q < o.length; q++) ot[q] += o[q]; });
+            const nz = beBlur(Float32Array.from({ length: G * G }, r), G, G), b = beBlur(ot, G, G);
+            return m.map((v, q) => Math.min(1, .5 * v * (.4 + .9 * nz[q]) + .95 * b[q] * (.15 + nz[q]) + .15 * nz[q]));
+        });
+        cb(beCache[id] = { cl, init, tgt: own });
+    };
+    im.src = BE_BASE + id + "_maskp.png";
+}
+
+function bePaint(cv, d, u) {
+    const G = BE_GRID, W = cv.clientWidth, H = cv.clientHeight, dp = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(W * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
+    const x = cv.getContext("2d"), cw = cv.width / G, ch = cv.height / G;
+    x.clearRect(0, 0, cv.width, cv.height);
+    x.fillStyle = "rgba(10,10,14,.3)"; x.fillRect(0, 0, cv.width, cv.height);
+    for (let q = 0; q < G * G; q++) {
+        let mx = 0, am = 0;
+        d.cl.forEach((c, k) => { const v = d.init[k][q] + (d.tgt[k][q] - d.init[k][q]) * u; if (v > mx) { mx = v; am = k; } });
+        if (mx < .06) continue;
+        const s = Math.sqrt(Math.min(1, mx)) * .84, w = cw * s, h = ch * s, c = d.cl[am];
+        x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${.3 + .3 * Math.min(1, mx)})`;
+        x.fillRect((q % G) * cw + (cw - w) / 2, ((q / G) | 0) * ch + (ch - h) / 2, w, h);
+    }
+}
+
+function initBindEditAnimation() {
+    const token = ++beRunToken; // a re-render (Selected/All) stops the previous loop
+    const el = document.querySelector(".be-anim");
+    if (!el) return;
+    if (!bePreloaded) {
+        bePreloaded = true;
+        BE_CASES.forEach((c) => ["src.jpg", "maskp.png", "out.jpg"].forEach((t) => { new Image().src = BE_BASE + c[0] + "_" + t; }));
+    }
+    const src = el.querySelector(".be-src"), mk = el.querySelector(".be-mask"), out = el.querySelector(".be-out");
+    const cv = el.querySelector(".be-att"), pr = el.querySelector(".be-prompt"), lab = el.querySelector(".be-lab");
+    const alive = () => token === beRunToken && el.isConnected;
+    const later = (fn, ms) => setTimeout(() => { if (alive()) fn(); }, ms);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let i = 0;
+
+    function set(n) {
+        const c = BE_CASES[n];
+        src.src = BE_BASE + c[0] + "_src.jpg"; mk.src = BE_BASE + c[0] + "_maskp.png"; out.src = BE_BASE + c[0] + "_out.jpg";
+        pr.innerHTML = c[1]; lab.style.opacity = ""; lab.textContent = "Source + Mask";
+    }
+    function run() {
+        el.className = "be-anim"; set(i);
+        if (reduce) { el.classList.add("mark"); return; }
+        const id = BE_CASES[i][0];
+        later(() => el.classList.add("mark"), 300);
+        bePrepare(id, (d) => {
+            if (!alive()) return;
+            bePaint(cv, d, 0);
+            later(() => { el.classList.add("att"); lab.style.opacity = 0; }, 1700);
+            later(() => {
+                lab.style.opacity = "";
+                lab.innerHTML = BE_RING + '<span>BindEdit · Optimizing z<sub>t</sub></span><span class="be-ld"><i></i><i></i><i></i></span>';
+                const rc = lab.querySelector(".be-rc"), t0 = performance.now(), D = 2600;
+                const f = (n) => {
+                    if (!alive()) return;
+                    const u = Math.min(1, (n - t0) / D);
+                    bePaint(cv, d, u < .5 ? 2 * u * u : 1 - ((-2 * u + 2) ** 2) / 2);
+                    rc.style.strokeDashoffset = String(37.7 * (1 - u));
+                    if (u < 1) requestAnimationFrame(f);
+                };
+                requestAnimationFrame(f);
+            }, 2500);
+        });
+        later(() => el.classList.add("wipe"), 5700);
+        later(() => el.classList.add("done"), 7150);
+        later(() => el.classList.add("swap"), 8900);
+        later(() => { i = (i + 1) % BE_CASES.length; run(); }, 9350);
+    }
+    run();
+}
+
 function createMediaElement(paper) {
+    if (paper.anim === "bindedit") return createBindEditMarkup();
     if (paper.media && paper.media.trim() !== "") {
         // Check if it's a video (excluding gif which should be treated as image)
         const isVideo = paper.media.match(/\.(mp4|webm|mov|avi|mkv)$/);
@@ -296,12 +437,12 @@ function createPublicationElement(paper, index) {
     colDiv.innerHTML = `
     <div class="${cardClass}" id="publication-${index}" ${onClickAttr}>
         <div class="row g-0 align-items-stretch" style="min-height:0;">
-            <div class="col-md-3 publication-media-col">
-                <div class="media-container-custom">
+            <div class="col-md-5 publication-media-col">
+                <div class="media-container-custom${paper.tall ? " media-tall" : ""}">
                     ${mediaContent}
                 </div>
             </div>
-            <div class="col-md-9 d-flex align-items-center" style="padding:0;">
+            <div class="col-md-7 d-flex align-items-center" style="padding:0;">
                 <div class="publication-body-custom">
                     ${venueBadge}
                     <h4 class="${titleClass}">${paper.title}</h4>
@@ -333,6 +474,7 @@ function displayPublications(papers) {
     });
     container.appendChild(fragment);
     initLazyLoading();
+    initBindEditAnimation();
 }
 
 function initPublicationToggle() {
