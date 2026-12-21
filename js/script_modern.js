@@ -17,7 +17,7 @@ const publicationsData = {
             "title": "BindEdit: Taming Attention Leakage for Precise Multi-Object Image Editing",
             "authors": "Chaewon Park, Soyoon Lee, Naeun Lee, <strong>Minjung Shin</strong><sup>†</sup>, Seogkyu Jeon<sup>†</sup>, Kibeom Hong<sup>†</sup>",
             "venue": "AAAI 2027",
-            "url": null,
+            "url": "https://chaew0nii.github.io/chaewo0nii.github.io/bindedit/",
             "paper_pdf": "https://arxiv.org/abs/2606.18906",
             "media": "/assets/publications/2026_arxiv/bindedit_teaser.gif",
             "anim": "bindedit",
