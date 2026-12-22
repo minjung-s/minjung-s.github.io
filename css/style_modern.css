@@ -972,6 +972,14 @@ h2 {
 }
 
 @media (min-width: 768px) {
+    /* Thumbnail column a little narrower than Bootstrap's 5/12; media scales down with it (object-fit: contain) */
+    .publication-card-custom .publication-media-col {
+        width: 28%;
+    }
+    .publication-card-custom .publication-media-col + .col-md-7 {
+        width: 72%;
+    }
+
     .publication-media-col .media-container-custom {
         aspect-ratio: auto;
         height: 100%;
@@ -1054,7 +1062,6 @@ h2 {
 /* BindEdit animated thumbnail: square images shown whole on black, text scales with the frame */
 .media-container-custom:has(.be-anim) {
     container-type: size;
-    background: #000 !important;
 }
 
 .be-anim {
@@ -1065,7 +1072,6 @@ h2 {
     height: min(100cqw, 100cqh);
     container-type: inline-size;
     overflow: hidden;
-    background: #000;
 }
 
 .be-anim img {
